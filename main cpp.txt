@@ -1,0 +1,85 @@
+#include <iostream>
+#include <string>
+#include <stdexcept>
+#include <numeric>
+#include <sstream>
+using namespace std;
+
+int mod26(int n) { return (n % 26 + 26) % 26; }
+
+string letters(string s, bool spaces = false) {
+    string result;
+    for (char c : s) {
+        if (c >= 'a' && c <= 'z') c = char(c - 'a' + 'A');
+        if (c >= 'A' && c <= 'Z') result += c;
+        else if (!(spaces && c == ' '))
+            throw invalid_argument("Use English letters only.");
+    }
+    if (result.empty()) throw invalid_argument("Empty text or key.");
+    return result;
+}
+
+string readText(const string& prompt) {
+    cout << prompt;
+    string s;
+    getline(cin, s);
+    return s;
+}
+
+string phrase(const string& raw, bool spaces = false) {
+    string s = letters(raw, spaces);
+    if (s.size() < 10) throw invalid_argument("Minimum 10 letters.");
+    return s;
+}
+
+struct Matrix { int a, b, c, d; };
+Matrix readMatrix() {
+    istringstream in(readText("Matrix a b c d: "));
+    Matrix k{};
+    char extra;
+    if (!(in >> k.a >> k.b >> k.c >> k.d) || (in >> extra))
+        throw invalid_argument("Enter four integers.");
+    return {mod26(k.a), mod26(k.b), mod26(k.c), mod26(k.d)};
+}
+
+Matrix inverse(Matrix k) {
+    int det = mod26(k.a * k.d - k.b * k.c);
+    if (gcd(det, 26) != 1)
+        throw invalid_argument("Matrix is not invertible modulo 26.");
+    int inv = 1;
+    while (mod26(det * inv) != 1) ++inv;
+    return {mod26(inv * k.d), mod26(-inv * k.b),
+            mod26(-inv * k.c), mod26(inv * k.a)};
+}
+
+string hill(const string& s, Matrix k) {
+    if (s.size() % 2 != 0) throw invalid_argument("Even length required.");
+    string out;
+    for (size_t i = 0; i < s.size(); i += 2) {
+        int x = s[i] - 'A', y = s[i + 1] - 'A';
+        out += char('A' + mod26(k.a * x + k.b * y));
+        out += char('A' + mod26(k.c * x + k.d * y));
+    }
+    return out;
+}
+
+int main() {
+    try {
+        string input = phrase(readText("Input from Autokey: "));
+        Matrix k = readMatrix();
+        Matrix inv = inverse(k);
+        bool padded = input.size() % 2 != 0;
+        string work = input + (padded ? "X" : "");
+        string encrypted = hill(work, k);
+        string decrypted = hill(encrypted, inv);
+        if (padded) decrypted.pop_back();
+        cout << "\nInput: " << input << '\n';
+        cout << "Padding count: " << padded << '\n';
+        cout << "Encrypted: " << encrypted << '\n';
+        cout << "Decrypted: " << decrypted << '\n';
+        return decrypted == input ? 0 : 2;
+    } catch (const exception& e) {
+        cerr << "Error: " << e.what() << '\n';
+        return 1;
+    }
+}
