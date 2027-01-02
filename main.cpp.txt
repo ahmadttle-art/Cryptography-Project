@@ -1,0 +1,58 @@
+#include <iostream>
+#include <string>
+#include <stdexcept>
+#include <numeric>
+#include <sstream>
+using namespace std;
+
+int mod26(int n) { return (n % 26 + 26) % 26; }
+
+string letters(string s, bool spaces = false) {
+    string result;
+    for (char c : s) {
+        if (c >= 'a' && c <= 'z') c = char(c - 'a' + 'A');
+        if (c >= 'A' && c <= 'Z') result += c;
+        else if (!(spaces && c == ' '))
+            throw invalid_argument("Use English letters only.");
+    }
+    if (result.empty()) throw invalid_argument("Empty text or key.");
+    return result;
+}
+
+string readText(const string& prompt) {
+    cout << prompt;
+    string s;
+    getline(cin, s);
+    return s;
+}
+
+string phrase(const string& raw, bool spaces = false) {
+    string s = letters(raw, spaces);
+    if (s.size() < 10) throw invalid_argument("Minimum 10 letters.");
+    return s;
+}
+
+string vigenere(const string& s, const string& key, bool decrypt = false) {
+    string out;
+    for (size_t i = 0; i < s.size(); ++i) {
+        int k = key[i % key.size()] - 'A';
+        out += char('A' + mod26(s[i] - 'A' + (decrypt ? -k : k)));
+    }
+    return out;
+}
+
+int main() {
+    try {
+        string input = phrase(readText("Input from Caesar: "));
+        string key = letters(readText("Keyword: "));
+        string encrypted = vigenere(input, key);
+        string decrypted = vigenere(encrypted, key, true);
+        cout << "\nInput: " << input << '\n';
+        cout << "Encrypted: " << encrypted << '\n';
+        cout << "Decrypted: " << decrypted << '\n';
+        return decrypted == input ? 0 : 2;
+    } catch (const exception& e) {
+        cerr << "Error: " << e.what() << '\n';
+        return 1;
+    }
+}
